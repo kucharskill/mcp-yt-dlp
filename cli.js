@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
-import { getToolManifest, executeTool } from './src/tools.js';
+import { getToolManifest } from './src/tool-manifest.js';
+
+async function executeTool(...args) {
+  return (await import('./src/tools.js')).executeTool(...args);
+}
 
 const program = new Command().name('mcp-yt-dlp').version(getToolManifest().serverInfo.version)
   .description('Inspect and download video URLs, subtitles and optional screenshots.')

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createServer } from 'node:http';
-import { mkdir, mkdtemp, readFile, readdir, stat } from 'node:fs/promises';
+import { writeFile, mkdir, mkdtemp, readFile, readdir, stat } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { resolve, join } from 'node:path';
 import { execa } from 'execa';
 import { resolveBinary } from 'mcp-ffmpeg-runtime';
@@ -68,4 +69,19 @@ test('download, persistent ID, runtime FFmpeg, shared extraction and contact she
     assert.equal(noFrames.frames, null);
     assert.equal((await readdir(join(directory, 'ytdlp'))).includes('downloads.json'), true);
   } finally { fixture.close(); }
+});
+
+ test('MCP initialization and discovery do not start a child process', { timeout: 15000 }, async () => {
+  await mkdir(join(root, '.tmp'), { recursive: true });
+  const directory = await mkdtemp(join(root, '.tmp', 'discovery-'));
+  const preload = join(directory, 'block-processes.mjs');
+  await writeFile(preload, "import cp from 'node:child_process'; import {syncBuiltinESMExports} from 'node:module'; for (const key of ['spawn','spawnSync','exec','execSync','execFile','execFileSync','fork']) cp[key] = () => { throw Error('Discovery started a child process'); }; syncBuiltinESMExports();");
+  for (const entry of ['src/server.js', 'cli.js']) {
+    const client = new Client({ name: 'no-process-test', version: '1' });
+    try {
+      await client.connect(new StdioClientTransport({ command: process.execPath, args: ['--import', pathToFileURL(preload).href, join(root, entry), ...(entry === 'cli.js' ? ['mcp'] : [])] }));
+      assert.equal((await client.listTools()).tools.length, 2);
+      assert.equal((await client.listTools()).tools.length, 2);
+    } finally { await client.close(); }
+  }
 });

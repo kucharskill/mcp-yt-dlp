@@ -25,7 +25,7 @@ Generic MCP configuration:
 }
 ```
 
-Use `npx.cmd` on Windows if your client requires an executable command. Each CLI operation delegated by the published MCP adapter resolves the latest package through npm. yt-dlp itself runs through `uvx --from "yt-dlp[default]@latest" yt-dlp`, checking the configured Python package index for a compatible stable release.
+Use `npx.cmd` on Windows if your client requires an executable command. The MCP server answers initialization and tool discovery directly. A CLI process starts only for tool execution. New server processes pick up the latest npm package. yt-dlp itself runs through `uvx --from "yt-dlp[default]@latest" yt-dlp`, checking the configured Python package index for a compatible stable release.
 
 ## Inspect, then download
 
