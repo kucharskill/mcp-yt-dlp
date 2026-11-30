@@ -1,6 +1,6 @@
 {
   "name": "mcp-yt-dlp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Inspect and download videos and subtitles with yt-dlp, with optional adaptive screenshots.",
   "type": "module",
   "engines": {
