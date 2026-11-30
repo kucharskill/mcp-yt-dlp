@@ -5,6 +5,7 @@ permissions:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
         node: [22, 24]
@@ -16,5 +17,14 @@ jobs:
           node-version: ${{ matrix.node }}
       - uses: astral-sh/setup-uv@v7
       - run: npm ci
+      - name: Locate FFmpeg runtime cache
+        id: ffmpeg-cache
+        shell: bash
+        run: node --input-type=module -e "import {settings} from 'mcp-ffmpeg-runtime'; import {appendFileSync} from 'node:fs'; appendFileSync(process.env.GITHUB_OUTPUT, 'path='+settings().cacheDir+'\n');"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.ffmpeg-cache.outputs.path }}
+          key: ffmpeg-${{ runner.os }}-${{ github.run_id }}-${{ matrix.node }}
+          restore-keys: ffmpeg-${{ runner.os }}-
       - run: npm run check
       - run: npm run check:ytdlp
