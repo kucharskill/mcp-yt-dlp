@@ -1,0 +1,48 @@
+{
+  "name": "mcp-yt-dlp",
+  "version": "0.1.0",
+  "description": "Inspect and download videos and subtitles with yt-dlp, with optional adaptive screenshots.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node cli.js mcp",
+    "check:ytdlp": "node --input-type=module -e \"import { runYtDlp } from './src/yt-dlp.js'; const { stdout } = await runYtDlp(['--version']); console.log(stdout.trim());\"",
+    "check": "node --test tests/*.test.js",
+    "release:prepare": "npm run check && node scripts/prepare-release.mjs",
+    "release:publish": "node scripts/publish-release.mjs",
+    "release:auto": "node scripts/automatic-release.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "commander": "^15.1.0",
+    "execa": "^10.2.1",
+    "mcp-extract-video-frames": "latest",
+    "mcp-ffmpeg-runtime": "latest",
+    "proper-lockfile": "^4.1.2",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
+  },
+  "license": "MIT",
+  "bin": {
+    "mcp-yt-dlp": "cli.js"
+  },
+  "files": [
+    "cli.js",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kucharskill/mcp-yt-dlp.git"
+  },
+  "homepage": "https://github.com/kucharskill/mcp-yt-dlp#readme",
+  "bugs": {
+    "url": "https://github.com/kucharskill/mcp-yt-dlp/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

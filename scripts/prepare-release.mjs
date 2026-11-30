@@ -1,0 +1,10 @@
+import { execFileSync } from 'node:child_process';
+import { mkdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+await mkdir('.tmp/releases', { recursive: true });
+const result = JSON.parse(execFileSync(process.execPath, [process.env.npm_execpath, 'pack', '--json', '--ignore-scripts', '--pack-destination', '.tmp/releases'], { encoding: 'utf8' }));
+const packed = Array.isArray(result) ? result[0] : result[pkg.name];
+const expected = ['LICENSE', 'README.md', 'cli.js', 'package.json', 'src/download-index.js', 'src/download.js', 'src/server.js', 'src/storyboard.js', 'src/system-command.js', 'src/tools.js', 'src/yt-dlp.js'].sort();
+if (JSON.stringify(packed.files.map(file => file.path).sort()) !== JSON.stringify(expected)) throw new Error('Unexpected files in package.');
+console.log(JSON.stringify({ archive: join('.tmp/releases', packed.filename), integrity: packed.integrity }));

@@ -1,0 +1,79 @@
+# mcp-yt-dlp
+
+Inspect video URLs, download videos and available subtitles, and optionally extract screenshots for visual review. Supports the services handled by yt-dlp, including YouTube and Facebook.
+
+## Requirements
+
+Use Node.js 22.18 or newer, npm, and uv with the `uvx` command available. FFmpeg and FFprobe are supplied by `mcp-ffmpeg-runtime`, which caches its downloaded binaries. First use requires internet access.
+
+## Start the MCP server
+
+```sh
+npx -y --prefer-online mcp-yt-dlp@latest mcp
+```
+
+Generic MCP configuration:
+
+```json
+{
+  "mcpServers": {
+    "yt-dlp": {
+      "command": "npx",
+      "args": ["-y", "--prefer-online", "mcp-yt-dlp@latest", "mcp"]
+    }
+  }
+}
+```
+
+Use `npx.cmd` on Windows if your client requires an executable command. Each CLI operation delegated by the published MCP adapter resolves the latest package through npm. yt-dlp itself runs through `uvx --from "yt-dlp[default]@latest" yt-dlp`, checking the configured Python package index for a compatible stable release.
+
+## Inspect, then download
+
+Call `inspect_video` with a video URL. It returns a `downloadId`, title, duration and available resolutions. Then call `download_video` with that ID and the desired options, or supply a URL directly.
+
+```json
+{
+  "downloadId": 0,
+  "maxHeight": 720,
+  "extractFrames": true,
+  "frameMode": "changes",
+  "frameMaxCount": 24,
+  "frameMaxHeight": 360
+}
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `url` or `downloadId` | Required | Supply exactly one |
+| `maxHeight` | Best available | Maximum video height, such as 720 |
+| `extractFrames` | `false` | Enable optional screenshot extraction |
+| `frameMode` | `changes` | Adaptive visual selection, or `interval` for distributed samples |
+| `frameIntervalSeconds` | `0` | Candidate spacing, with 0 selecting automatically |
+| `frameMaxCount` | `24` | Maximum screenshots across the entire video |
+| `frameMaxHeight` | `360` | Maximum PNG height without upscaling |
+| `frameChangeThreshold` | `4.5` | Grayscale similarity threshold. Higher suppresses more similar images |
+
+Only enable screenshots when the task requires visual scene analysis. Long recordings take additional processing time. Sampling can miss brief changes. The legacy `storyboard`, `one_per_second`, `keyframes` and `frameFps` inputs remain accepted. `storyboard` maps to `changes`; `one_per_second` maps to `interval`. The codec-keyframe compatibility mode produces JPEGs and does not use the adaptive PNG limit.
+
+## Output
+
+Downloads are stored in the operating system temporary directory under `ytdlp/<MD5-of-URL>/`. The persistent URL list in `ytdlp/downloads.json` assigns zero-based IDs. Keep this file to reuse IDs across restarts.
+
+Videos and available subtitles share the video folder. Screenshot exports use separate subfolders containing time-labelled PNGs, a JSON manifest with original source times, and JPEG contact sheets with up to 12 images per sheet. Shared extraction is provided by `mcp-extract-video-frames`.
+
+The result reports paths to the video, subtitles, screenshot manifest and contact sheets. Missing subtitles produce an empty list. Frame extraction errors report the saved video path. Existing matching video filenames are reused. Changes to a remote title or quality setting may produce a different filename.
+
+## CLI
+
+```sh
+npx -y --prefer-online mcp-yt-dlp@latest inspect "https://example.com/video"
+npx -y --prefer-online mcp-yt-dlp@latest download --download-id 0 --extract-frames --frame-max-count 24
+```
+
+Run `--help` to see all extraction options. Increase your MCP client's tool timeout for long downloads.
+
+FFmpeg runtime configuration follows `mcp-ffmpeg-runtime`: `FFMPEG_CACHE_DIR`, `FFMPEG_CHANNEL`, `FFMPEG_OFFLINE` and `FFMPEG_PREFER_LOCAL`. Offline mode requires a complete existing runtime cache. Runtime and extractor npm dependencies are refreshed by the release workflow.
+
+## License
+
+MIT.
