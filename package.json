@@ -19,7 +19,7 @@
     "commander": "^15.1.0",
     "execa": "^10.2.1",
     "mcp-extract-video-frames": "latest",
-    "mcp-ffmpeg-runtime": "^0.1.4",
+    "mcp-ffmpeg-runtime": "latest",
     "proper-lockfile": "^4.1.2",
     "sharp": "^0.35.5",
     "zod": "^4.6.7"

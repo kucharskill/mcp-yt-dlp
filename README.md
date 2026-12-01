@@ -72,7 +72,7 @@ npx -y --prefer-online mcp-yt-dlp@latest download --download-id 0 --extract-fram
 
 Run `--help` to see all extraction options. Increase your MCP client's tool timeout for long downloads.
 
-FFmpeg runtime configuration follows `mcp-ffmpeg-runtime`: `FFMPEG_CACHE_DIR`, `FFMPEG_CHANNEL`, `FFMPEG_OFFLINE` and `FFMPEG_PREFERRED_RUNTIME`. The downloader omits the runtime preference by default, using `latest` with cached update checks every 24 hours. An explicit preference can select `cached`, `local`, an npm semver range or a build ID. `cached` and `local` fall back to `latest` when unavailable. Version ranges stay within the requested constraint. Offline mode requires a complete existing runtime cache. Runtime and extractor npm dependencies are refreshed within their declared version constraints by the release workflow.
+FFmpeg runtime configuration follows `mcp-ffmpeg-runtime`: `FFMPEG_CACHE_DIR`, `FFMPEG_CHANNEL`, `FFMPEG_OFFLINE` and `FFMPEG_PREFERRED_RUNTIME`. The downloader omits the runtime preference by default, using `latest` with cached update checks every 24 hours. An explicit preference can select `cached`, `local`, an npm semver range or a build ID. `cached` and `local` fall back to `latest` when unavailable. Version ranges stay within the requested constraint. Offline mode requires a complete existing runtime cache. The FFmpeg runtime and frame extractor npm dependencies use `latest` and are refreshed before CI tests and release preparation. Each release records the resolved versions in its lockfile.
 
 ## License
 

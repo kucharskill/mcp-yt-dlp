@@ -17,6 +17,8 @@ jobs:
           node-version: ${{ matrix.node }}
       - uses: astral-sh/setup-uv@v7
       - run: npm ci
+      - name: Update media libraries
+        run: npm update mcp-ffmpeg-runtime mcp-extract-video-frames --ignore-scripts --no-audit --no-fund
       - name: Locate FFmpeg runtime cache
         id: ffmpeg-cache
         shell: bash
