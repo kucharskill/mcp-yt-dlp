@@ -32,7 +32,7 @@ export function getToolManifest() {
   return {
     protocol: 1,
     serverInfo: { name, version, description: guidance },
-    tools: Object.entries(schemas).map(([name, schema]) => ({ name, description: descriptions[name], inputSchema: z.toJSONSchema(schema) })),
+    tools: Object.entries(schemas).map(([name, schema]) => ({ name, description: descriptions[name], inputSchema: z.toJSONSchema(schema, { io: 'input' }) })),
   };
 }
 
