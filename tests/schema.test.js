@@ -7,13 +7,13 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { getToolManifest, schemas } from '../src/tool-manifest.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const defaults = { extractFrames: false, frameMode: 'changes', frameMaxCount: 24, frameMaxHeight: 360, frameChangeThreshold: 4.5 };
+const defaults = { downloadSubtitles: true, subtitleLanguages: ['all', '-live_chat'], extractFrames: false, frameMode: 'changes', frameMaxCount: 24, frameMaxHeight: 360, frameChangeThreshold: 4.5 };
 
 function checkInputSchema(tools) {
   const schema = tools.find(tool => tool.name === 'download_video').inputSchema;
   for (const [name, value] of Object.entries(defaults)) {
     assert.ok(!schema.required?.includes(name), `${name} must be optional on input`);
-    assert.equal(schema.properties[name].default, value);
+    assert.deepEqual(schema.properties[name].default, value);
   }
   assert.equal(schema.properties.frameMaxCount.minimum, 1);
   assert.equal(schema.properties.frameMaxHeight.minimum, 64);
@@ -49,6 +49,12 @@ test('download parsing retains defaults, source exclusivity, limits and aliases 
   for (const input of [{ frameMaxCount: 0 }, { frameMaxHeight: 0 }, { frameFps: 61 }, { downloadId: -1 }]) {
     assert.equal(schemas.download_video.safeParse({ downloadId: 0, ...input }).success, false);
   }
+  for (const input of [{ downloadSubtitles: 'false' }, { subtitleLanguages: [] }, { subtitleLanguages: ['en,pl'] }]) {
+    assert.equal(schemas.download_video.safeParse({ downloadId: 0, ...input }).success, false);
+  }
+  const selected = schemas.download_video.parse({ downloadId: 0, downloadSubtitles: false, subtitleLanguages: ['pl', 'en'] });
+  assert.equal(selected.downloadSubtitles, false);
+  assert.deepEqual(selected.subtitleLanguages, ['pl', 'en']);
   for (const frameMode of ['changes', 'interval', 'storyboard', 'one_per_second', 'keyframes']) {
     assert.equal(schemas.download_video.parse({ downloadId: 0, frameMode }).frameMode, frameMode);
   }

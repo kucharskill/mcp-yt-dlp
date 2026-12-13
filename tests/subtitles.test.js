@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {mkdir,mkdtemp,readFile,stat} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {execa} from 'execa';
+import {resolveBinary} from 'mcp-ffmpeg-runtime';
+const root=resolve(import.meta.dirname,'..');
+
+test('optional subtitle 429 preserves video and frames; skip, languages and video errors stay distinct', {timeout:120000}, async()=>{
+  await mkdir(join(root,'.tmp'),{recursive:true});
+  const base=await mkdtemp(join(root,'.tmp','subtitle-'));
+  const fixture=join(base,'source.mp4');
+  const {command}=await resolveBinary('ffmpeg');
+  await execa(command,['-nostdin','-loglevel','error','-f','lavfi','-i','testsrc2=size=160x120:rate=5','-t','1','-c:v','libx264',fixture]);
+  async function invoke(mode,options={},cliArgs){
+    const directory=await mkdtemp(join(base,'case-'));
+    const log=join(directory,'calls.jsonl');
+    const env={SUBTITLE_FIXTURE:fixture,SUBTITLE_TEST:mode,SUBTITLE_LOG:log,TEMP:directory,TMP:directory,TMPDIR:directory};
+    const request={name:'download_video',arguments:{url:'https://example.com/fixture',...options}};
+    const {stdout}=await execa(process.execPath,['--import',pathToFileURL(join(root,'tests/fixtures/subtitle-loader.mjs')).href,join(root,'cli.js'),...(cliArgs ? ['download','https://example.com/fixture',...cliArgs] : ['--execute-tool'])],{input:JSON.stringify(request),env});
+    return {reply:cliArgs ? {structuredContent:JSON.parse(stdout)} : JSON.parse(stdout),calls:(await readFile(log,'utf8')).trim().split('\n').map(JSON.parse)};
+  }
+  const failed=await invoke('429',{extractFrames:true,frameMaxCount:2,frameMaxHeight:120});
+  assert.ok(!failed.reply.isError);
+  const result=failed.reply.structuredContent;
+  assert.equal((await stat(result.videoPath)).size,(await stat(fixture)).size);
+  assert.ok(result.frames.count>0 && result.frames.count<=2);
+  assert.equal(result.frames.storyboards.length,1);
+  assert.match(result.warnings[0],/429/);
+  assert.deepEqual(result.subtitles,[]);
+  assert.equal(failed.calls.length,2);
+  assert.ok(failed.calls[0].includes('--no-write-subs'));
+  assert.ok(!failed.calls[0].includes('--write-auto-subs'));
+  assert.ok(failed.calls[1].includes('--skip-download'));
+  assert.equal(failed.calls[1][failed.calls[1].indexOf('--retries')+1],'0');
+  const skipped=await invoke('429',{downloadSubtitles:false});
+  assert.equal(skipped.calls.length,1);
+  assert.deepEqual(skipped.reply.structuredContent.warnings,[]);
+  const selected=await invoke('success',{subtitleLanguages:['pl','en']});
+  assert.equal(selected.calls[1][selected.calls[1].indexOf('--sub-langs')+1],'pl,en');
+  assert.deepEqual(selected.reply.structuredContent.warnings,[]);
+  assert.equal(selected.reply.structuredContent.subtitles[0].language,'en');
+  await stat(selected.reply.structuredContent.subtitles[0].path);
+  const cli=await invoke('429',{},['--no-download-subtitles','--subtitle-languages','pl,en']);
+  assert.equal(cli.calls.length,1);
+  assert.deepEqual(cli.reply.structuredContent.warnings,[]);
+  const broken=await invoke('video-error',{extractFrames:true});
+  assert.equal(broken.reply.isError,true);
+  assert.match(broken.reply.content[0].text,/Video download failed/);
+  assert.equal(broken.calls.length,1);
+  assert.ok(!broken.reply.structuredContent);
+});

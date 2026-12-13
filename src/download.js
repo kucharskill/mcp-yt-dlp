@@ -9,7 +9,7 @@ import { downloadRoot } from './download-index.js';
 import { createStoryboards } from './storyboard.js';
 import { runYtDlpForVideo } from './yt-dlp.js';
 
-export async function downloadVideo({ url, maxHeight, extractFrames, ...frameOptions }, signal) {
+export async function downloadVideo({ url, maxHeight, extractFrames, downloadSubtitles = true, subtitleLanguages = ['all', '-live_chat'], ...frameOptions }, signal) {
   const { command: ffmpeg } = await resolveBinary('ffmpeg');
   const { command: ffprobe } = await resolveBinary('ffprobe');
   if (dirname(ffmpeg) !== dirname(ffprobe)) throw new Error('FFmpeg and FFprobe must be provided from the same directory.');
@@ -24,8 +24,7 @@ export async function downloadVideo({ url, maxHeight, extractFrames, ...frameOpt
     const args = [
       '--no-simulate', '--no-progress', '--no-overwrites',
       '--ffmpeg-location', dirname(ffmpeg),
-      '--write-subs', '--write-auto-subs', '--sub-langs', 'all,-live_chat',
-      '--extractor-args', 'youtube:skip=translated_subs',
+      '--no-write-subs', '--no-write-auto-subs',
       '--paths', directory,
       '--windows-filenames', '--output', `%(title).80s [%(id).40s] ${quality}.%(ext)s`,
       '--print', 'after_move:{"videoPath":%(filepath)j,"subtitles":%(requested_subtitles|{})j}',
@@ -39,7 +38,7 @@ export async function downloadVideo({ url, maxHeight, extractFrames, ...frameOpt
     if (!stdout.trim()) {
       throw new Error('yt-dlp finished without downloading a video.');
     }
-    const { videoPath, subtitles } = JSON.parse(stdout);
+    const { videoPath } = JSON.parse(stdout);
     const files = new Set((await readdir(directory, { withFileTypes: true }))
       .filter(entry => entry.isFile()).map(entry => entry.name));
     const isDownloadedFile = path => path && dirname(path) === directory && files.has(basename(path));
@@ -47,13 +46,34 @@ export async function downloadVideo({ url, maxHeight, extractFrames, ...frameOpt
       throw new Error('yt-dlp did not report a video file in the download directory.');
     }
 
-    const subtitlePaths = Object.entries(subtitles)
-      .filter(([, subtitle]) => isDownloadedFile(subtitle.filepath))
-      .map(([language, subtitle]) => ({ language, path: subtitle.filepath }));
+    const warnings = [];
+    let subtitlePaths = [];
+    if (downloadSubtitles) {
+      try {
+        const { stdout } = await runYtDlpForVideo(url, [
+          '--skip-download', '--no-simulate', '--no-progress', '--no-overwrites',
+          '--write-subs', '--write-auto-subs', '--sub-langs', subtitleLanguages.join(','),
+          '--extractor-args', 'youtube:skip=translated_subs',
+          '--retries', '0', '--fragment-retries', '0',
+          '--paths', directory, '--windows-filenames',
+          '--output', `%(title).80s [%(id).40s] ${quality}.%(ext)s`,
+          '--print', 'after_video:{"subtitles":%(requested_subtitles|{})j}',
+        ], { signal, timeout: 60_000 });
+        const { subtitles } = JSON.parse(stdout);
+        const savedFiles = new Set((await readdir(directory, { withFileTypes: true }))
+          .filter(entry => entry.isFile()).map(entry => entry.name));
+        subtitlePaths = Object.entries(subtitles)
+          .filter(([, subtitle]) => subtitle.filepath && dirname(subtitle.filepath) === directory && savedFiles.has(basename(subtitle.filepath)))
+          .map(([language, subtitle]) => ({ language, path: subtitle.filepath }));
+      } catch (error) {
+        signal?.throwIfAborted();
+        warnings.push(`Subtitle download incomplete; video was saved. No automatic retry. ${error.stderr?.trim() || error.message}`);
+      }
+    }
     const frames = extractFrames
       ? await saveFrames(videoPath, directory, ffmpeg, frameOptions, signal)
       : null;
-    return { directory, videoPath, subtitles: subtitlePaths, frames };
+    return { directory, videoPath, subtitles: subtitlePaths, frames, warnings };
   } finally {
     await release();
   }

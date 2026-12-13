@@ -11,6 +11,9 @@ export const schemas = {
     url: url.optional(),
     downloadId: z.number().int().nonnegative().optional(),
     maxHeight: z.number().int().positive().optional().describe('Maximum downloaded video height. Omit for best quality.'),
+    downloadSubtitles: z.boolean().default(true).describe('Download optional subtitles after saving the video. Subtitle failures produce warnings and do not block frames. Set false to skip.'),
+    subtitleLanguages: z.array(z.string().min(1).max(100).regex(/^[^,\r\n]+$/)).min(1).max(30).default(['all', '-live_chat'])
+      .describe('yt-dlp subtitle language selectors, e.g. ["pl", "en"]. Defaults to all except live chat. Select only needed languages to reduce requests.'),
     extractFrames: z.boolean().default(false).describe('Optional screenshots for visual scene analysis.'),
     frameMode: z.enum(['changes', 'interval', 'storyboard', 'one_per_second', 'keyframes']).default('changes')
       .describe('changes selects adaptive screenshots, interval distributes them across the video. storyboard and one_per_second are legacy aliases. keyframes is a legacy codec-keyframe mode.'),

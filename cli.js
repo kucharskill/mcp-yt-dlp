@@ -29,6 +29,8 @@ program.command('inspect').argument('<url>').description('Inspect a URL without 
 program.command('download').argument('[url]').description('Download a video with optional screenshots')
   .option('--download-id <id>', 'ID returned by inspect', Number)
   .option('--max-height <height>', 'Maximum video height', Number)
+  .option('--no-download-subtitles', 'Skip optional subtitles')
+  .option('--subtitle-languages <languages>', 'Comma-separated subtitle language selectors, e.g. pl,en', value => value.split(','))
   .option('--extract-frames', 'Extract optional PNG screenshots')
   .option('--frame-mode <mode>', 'changes or interval')
   .option('--frame-interval-seconds <seconds>', 'Candidate spacing, 0 is automatic', Number)

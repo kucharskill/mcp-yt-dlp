@@ -46,6 +46,8 @@ Call `inspect_video` with a video URL. It returns a `downloadId`, title, duratio
 | --- | --- | --- |
 | `url` or `downloadId` | Required | Supply exactly one |
 | `maxHeight` | Best available | Maximum video height, such as 720 |
+| `downloadSubtitles` | `true` | Download optional subtitles after saving the video; set `false` to skip |
+| `subtitleLanguages` | `["all", "-live_chat"]` | yt-dlp language selectors; use `["pl", "en"]` to reduce requests |
 | `extractFrames` | `false` | Enable optional screenshot extraction |
 | `frameMode` | `changes` | Adaptive visual selection, or `interval` for distributed samples |
 | `frameIntervalSeconds` | `0` | Candidate spacing, with 0 selecting automatically |
@@ -61,7 +63,7 @@ Downloads are stored in the operating system temporary directory under `ytdlp/<M
 
 Videos and available subtitles share the video folder. Screenshot exports use separate subfolders containing time-labelled PNGs, a JSON manifest with original source times, and JPEG contact sheets with up to 12 images per sheet. Shared extraction is provided by `mcp-extract-video-frames`.
 
-The result reports paths to the video, subtitles, screenshot manifest and contact sheets. Missing subtitles produce an empty list. Frame extraction errors report the saved video path. Existing matching video filenames are reused. Changes to a remote title or quality setting may produce a different filename.
+The result reports paths to the video, subtitles, screenshot manifest and contact sheets. Missing subtitles produce an empty list. Subtitle failures, including HTTP 429, appear in `warnings`; the saved video and optional frames remain available. Subtitle requests are not retried automatically. Video failures still return an error. Frame extraction errors report the saved video path. Existing matching video filenames are reused. Changes to a remote title or quality setting may produce a different filename.
 
 ## CLI
 
@@ -69,6 +71,8 @@ The result reports paths to the video, subtitles, screenshot manifest and contac
 npx -y --prefer-online mcp-yt-dlp@latest inspect "https://example.com/video"
 npx -y --prefer-online mcp-yt-dlp@latest download --download-id 0 --extract-frames --frame-max-count 24
 ```
+
+Use `--no-download-subtitles` to skip subtitles or `--subtitle-languages pl,en` to choose languages.
 
 Run `--help` to see all extraction options. Increase your MCP client's tool timeout for long downloads.
 
