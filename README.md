@@ -2,32 +2,28 @@
 
 Inspect video URLs, download videos and available subtitles, and optionally extract screenshots for visual review. Supports the services handled by yt-dlp, including YouTube and Facebook.
 
+```sh
+npx -y --prefer-online mcp-yt-dlp@latest --help
+```
+
+The command prints usage and lists the `inspect`, `download` and `mcp` commands without downloading a video.
+
+## Inspect and download from the CLI
+
+```sh
+npx -y --prefer-online mcp-yt-dlp@latest inspect "VIDEO_URL"
+npx -y --prefer-online mcp-yt-dlp@latest download --download-id 0 --extract-frames --frame-max-count 24
+```
+
+Replace `VIDEO_URL` with a supported video URL. Inspection prints JSON with the title, duration, available resolutions and a `downloadId`. Use the returned ID in the download command. Downloading prints JSON with the saved file paths, optional frames and subtitle warnings.
+
+Use `--no-download-subtitles` to skip subtitles or `--subtitle-languages pl,en` to choose languages. Run `download --help` for extraction options.
+
 ## Requirements
 
 Use Node.js 22.18 or newer, npm, and uv with the `uvx` command available. FFmpeg and FFprobe are supplied by `mcp-ffmpeg-runtime`, which caches its downloaded binaries. First use requires internet access.
 
-## Start the MCP server
-
-```sh
-npx -y --prefer-online mcp-yt-dlp@latest mcp
-```
-
-Generic MCP configuration:
-
-```json
-{
-  "mcpServers": {
-    "yt-dlp": {
-      "command": "npx",
-      "args": ["-y", "--prefer-online", "mcp-yt-dlp@latest", "mcp"]
-    }
-  }
-}
-```
-
-Use `npx.cmd` on Windows if your client requires an executable command. The MCP server answers initialization and tool discovery directly. A CLI process starts only for tool execution. New server processes pick up the latest npm package. yt-dlp itself runs through `uvx --from "yt-dlp[default]@latest" yt-dlp`, checking the configured Python package index for a compatible stable release.
-
-## Inspect, then download
+## Download options
 
 Call `inspect_video` with a video URL. It returns a `downloadId`, title, duration and available resolutions. Then call `download_video` with that ID and the desired options, or supply a URL directly.
 
@@ -65,18 +61,31 @@ Videos and available subtitles share the video folder. Screenshot exports use se
 
 The result reports paths to the video, subtitles, screenshot manifest and contact sheets. Missing subtitles produce an empty list. Subtitle failures, including HTTP 429, appear in `warnings`; the saved video and optional frames remain available. Subtitle requests are not retried automatically. Video failures still return an error. Frame extraction errors report the saved video path. Existing matching video filenames are reused. Changes to a remote title or quality setting may produce a different filename.
 
-## CLI
+## Start the MCP server
 
 ```sh
-npx -y --prefer-online mcp-yt-dlp@latest inspect "https://example.com/video"
-npx -y --prefer-online mcp-yt-dlp@latest download --download-id 0 --extract-frames --frame-max-count 24
+npx -y --prefer-online mcp-yt-dlp@latest mcp
 ```
 
-Use `--no-download-subtitles` to skip subtitles or `--subtitle-languages pl,en` to choose languages.
+Generic MCP configuration:
 
-Run `--help` to see all extraction options. Increase your MCP client's tool timeout for long downloads.
+```json
+{
+  "mcpServers": {
+    "yt-dlp": {
+      "command": "npx",
+      "args": ["-y", "--prefer-online", "mcp-yt-dlp@latest", "mcp"]
+    }
+  }
+}
+```
 
-FFmpeg runtime configuration follows `mcp-ffmpeg-runtime`: `FFMPEG_CACHE_DIR`, `FFMPEG_CHANNEL`, `FFMPEG_OFFLINE` and `FFMPEG_PREFERRED_RUNTIME`. The downloader omits the runtime preference by default, using `latest` with cached update checks every 24 hours. An explicit preference can select `cached`, `local`, an npm semver range or a build ID. `cached` and `local` fall back to `latest` when unavailable. Version ranges stay within the requested constraint. Offline mode requires a complete existing runtime cache. The FFmpeg runtime and frame extractor npm dependencies use `latest` and are refreshed before CI tests and release preparation. Each release records the resolved versions in its lockfile.
+Use `npx.cmd` on Windows if your client requires an executable command. New server processes pick up the latest npm package. yt-dlp itself runs through `uvx --from "yt-dlp[default]@latest" yt-dlp`, checking the configured Python package index for a compatible stable release.
+
+
+## Runtime options
+
+FFmpeg runtime configuration follows `mcp-ffmpeg-runtime`: `FFMPEG_CACHE_DIR`, `FFMPEG_CHANNEL`, `FFMPEG_OFFLINE` and `FFMPEG_PREFERRED_RUNTIME`. The downloader omits the runtime preference by default, using `latest` with cached update checks every 24 hours. An explicit preference can select `cached`, `local`, an npm semver range or a build ID. `cached` and `local` fall back to `latest` when unavailable. Version ranges stay within the requested constraint. Offline mode requires a complete existing runtime cache.
 
 ## License
 
