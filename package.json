@@ -1,6 +1,6 @@
 {
   "name": "mcp-yt-dlp",
-  "version": "0.1.0",
+  "version": "0.1.11",
   "description": "Inspect and download videos and subtitles with yt-dlp, with optional adaptive screenshots.",
   "type": "module",
   "engines": {
@@ -18,8 +18,8 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "commander": "^15.1.0",
     "execa": "^10.2.1",
-    "mcp-extract-video-frames": "latest",
-    "mcp-ffmpeg-runtime": "latest",
+    "mcp-extract-video-frames": "0.1.9",
+    "mcp-ffmpeg-runtime": "0.1.9",
     "proper-lockfile": "^4.1.2",
     "sharp": "^0.35.5",
     "zod": "^4.6.7"
