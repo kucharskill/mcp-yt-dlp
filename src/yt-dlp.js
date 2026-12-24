@@ -1,15 +1,17 @@
 import { execa } from 'execa';
-import { checkSystemCommand } from './system-command.js';
+import { uvxCommand } from './uv-runtime.js';
 
 const ytDlpPackage = 'yt-dlp[default]@latest';
 
 export async function runYtDlp(args, { signal, timeout = 60_000 } = {}) {
-  await checkSystemCommand('uvx', '--version', 'Install uv and verify that uvx runs.', signal);
+  signal = timeout ? AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(timeout)]) : signal;
+  const runtime = await uvxCommand(signal);
   try {
     return await execa(
-      'uvx',
-      ['--from', ytDlpPackage, 'yt-dlp', '--ignore-config', ...args],
+      runtime.command,
+      [...runtime.args, '--from', ytDlpPackage, 'yt-dlp', '--ignore-config', ...args],
       {
+        shell: false,
         encoding: 'utf8',
         env: { PYTHONUTF8: '1' },
         maxBuffer: 16 * 1024 * 1024,

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createServer } from 'node:http';
 import { writeFile, mkdir, mkdtemp, readFile, readdir, stat } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { resolve, join } from 'node:path';
+import { dirname, delimiter, resolve, join } from 'node:path';
 import { execa } from 'execa';
 import { resolveBinary } from 'mcp-ffmpeg-runtime';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -29,7 +29,7 @@ test('CLI and MCP expose extraction options and reject invalid requests', async 
 
 test('download, persistent ID, runtime FFmpeg, shared extraction and contact sheets', { timeout: 120000 }, async () => {
   await mkdir(join(root, '.tmp'), { recursive: true });
-  const directory = await mkdtemp(join(root, '.tmp', 'media-'));
+  const directory = await mkdtemp(join(root, '.tmp', 'media & Ω-'));
   const { command } = await resolveBinary('ffmpeg');
   const video = join(directory, 'fixture.mp4');
   await execa(command, ['-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=160x120:rate=10', '-t', '3', '-c:v', 'libx264', video]);
@@ -40,6 +40,10 @@ test('download, persistent ID, runtime FFmpeg, shared extraction and contact she
   });
   await new Promise(done => fixture.listen(0, '127.0.0.1', done));
   const env = { ...process.env, TEMP: directory, TMP: directory, TMPDIR: directory };
+  if (process.platform === 'win32') {
+    for (const key of Object.keys(env)) if (/^UV_/i.test(key) || /^path$/i.test(key)) delete env[key];
+    env.PATH = [dirname(process.execPath), join(process.env.SystemRoot, 'System32')].join(delimiter);
+  }
   const invoke = async request => {
     const { stdout } = await execa(process.execPath, [join(root, 'cli.js'), '--execute-tool'], { input: JSON.stringify(request), env });
     const result = JSON.parse(stdout);
@@ -67,6 +71,16 @@ test('download, persistent ID, runtime FFmpeg, shared extraction and contact she
     }
     const noFrames = await invoke({ name: 'download_video', arguments: { downloadId: 0 } });
     assert.equal(noFrames.frames, null);
+    const percentDirectory = join(directory, 'percent %PATH%');
+    await mkdir(percentDirectory);
+    const percent = await execa(process.execPath, [join(root, 'cli.js'), '--execute-tool'], {
+      input: JSON.stringify({name:'download_video',arguments:{url,downloadSubtitles:false}}),
+      env: {...env,TEMP:percentDirectory,TMP:percentDirectory,TMPDIR:percentDirectory},
+    });
+    const percentResult = JSON.parse(percent.stdout);
+    assert.ok(!percentResult.isError, percent.stdout);
+    assert.ok(percentResult.structuredContent.videoPath.includes('%PATH%'));
+    await stat(percentResult.structuredContent.videoPath);
     assert.equal((await readdir(join(directory, 'ytdlp'))).includes('downloads.json'), true);
   } finally { fixture.close(); }
 });

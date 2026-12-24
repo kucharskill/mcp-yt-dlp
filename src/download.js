@@ -16,6 +16,8 @@ export async function downloadVideo({ url, maxHeight, extractFrames, downloadSub
   signal?.throwIfAborted();
   const hash = createHash('md5').update(url).digest('hex');
   const directory = resolve(downloadRoot, hash);
+  // yt-dlp expands environment variables in Windows paths independently of the shell.
+  const outputPath = process.platform === 'win32' ? directory.replaceAll('%', '%%') : directory;
   await mkdir(directory, { recursive: true });
   const release = await lockfile.lock(directory);
 
@@ -25,7 +27,7 @@ export async function downloadVideo({ url, maxHeight, extractFrames, downloadSub
       '--no-simulate', '--no-progress', '--no-overwrites',
       '--ffmpeg-location', dirname(ffmpeg),
       '--no-write-subs', '--no-write-auto-subs',
-      '--paths', directory,
+      '--paths', outputPath,
       '--windows-filenames', '--output', `%(title).80s [%(id).40s] ${quality}.%(ext)s`,
       '--print', 'after_move:{"videoPath":%(filepath)j,"subtitles":%(requested_subtitles|{})j}',
     ];
@@ -55,7 +57,7 @@ export async function downloadVideo({ url, maxHeight, extractFrames, downloadSub
           '--write-subs', '--write-auto-subs', '--sub-langs', subtitleLanguages.join(','),
           '--extractor-args', 'youtube:skip=translated_subs',
           '--retries', '0', '--fragment-retries', '0',
-          '--paths', directory, '--windows-filenames',
+          '--paths', outputPath, '--windows-filenames',
           '--output', `%(title).80s [%(id).40s] ${quality}.%(ext)s`,
           '--print', 'after_video:{"subtitles":%(requested_subtitles|{})j}',
         ], { signal, timeout: 60_000 });

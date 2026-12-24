@@ -16,6 +16,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - uses: astral-sh/setup-uv@v7
+        if: runner.os != 'Windows'
       - run: npm ci
       - name: Update media libraries
         run: npm update mcp-ffmpeg-runtime mcp-extract-video-frames --ignore-scripts --no-audit --no-fund
