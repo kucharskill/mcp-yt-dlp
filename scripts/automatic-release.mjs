@@ -1,3 +1,4 @@
+import { pinUvRuntime } from './pin-uv.mjs';
 import { execFileSync } from "node:child_process";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
@@ -71,6 +72,7 @@ export async function releaseAll(cwd = process.cwd(), { base = baseline } = {}) 
     git(cwd, "worktree", "add", "--detach", directory, assigned?.commit ?? source);
     try {
       if (!assigned) {
+        pinUvRuntime(directory);
         const pkg = JSON.parse(await readFile(join(directory, "package.json"), "utf8"));
         const refresh = ["mcp-ffmpeg-runtime", "mcp-extract-video-frames"].filter(name => pkg.dependencies?.[name]);
         if (refresh.length) {

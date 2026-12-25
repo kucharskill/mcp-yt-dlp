@@ -21,7 +21,7 @@ Use `--no-download-subtitles` to skip subtitles or `--subtitle-languages pl,en` 
 
 ## Requirements
 
-Use Node.js 22.18 or newer and npm. On Windows x64, the adapter prefers a matching pair of `uv.exe` and `uvx.exe` on your trusted `PATH`. If none is available, it manages the latest stable uv release and checks for updates at most once every 24 hours. Other platforms require native `uvx` (install uv). Existing `UV_*` settings are preserved. FFmpeg and FFprobe are supplied by `mcp-ffmpeg-runtime`, which caches its downloaded binaries. First use requires internet access.
+Use Node.js 22.18 or newer and npm. On Windows x64, the adapter prefers `uv.exe` on your trusted `PATH`. If `uvx.exe` is missing, it uses `uv tool run`. If neither is available, it manages the latest stable uv release and checks for updates at most once every 24 hours. Other platforms require native `uvx` (install uv). Existing `UV_*` settings are preserved. FFmpeg and FFprobe are supplied by `mcp-ffmpeg-runtime`, which caches its downloaded binaries. First use requires internet access.
 
 ## Download options
 

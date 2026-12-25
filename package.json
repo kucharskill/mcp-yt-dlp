@@ -46,6 +46,6 @@
     "access": "public"
   },
   "optionalDependencies": {
-    "uv-runtime": "^0.1.2"
+    "uv-runtime": "latest"
   }
 }
