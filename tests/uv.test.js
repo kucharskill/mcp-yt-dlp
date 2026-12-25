@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createServer} from 'node:http';
+import {fileURLToPath} from 'node:url';
 import {dirname,join,delimiter} from 'node:path';
 import {execa} from 'execa';
 import {runYtDlp} from '../src/yt-dlp.js';
@@ -15,7 +16,10 @@ test('Windows bootstraps real uvx without portable PATH or UV settings and cance
   process.env.PATH=[dirname(process.execPath),join(saved.SystemRoot,'System32')].join(delimiter);
   let server;
   try{
-    const runtime=await uvxCommand();
+    const runtime=uvxCommand();
+    assert.equal(runtime.command,process.execPath);
+    assert.deepEqual(runtime.args.slice(1),['--preferred-runtime','local','uvx']);
+    assert.equal(runtime.args[0],fileURLToPath(import.meta.resolve('uv-runtime/cli.js')));
     const version=await execa(runtime.command,[...runtime.args,'--version'],{shell:false,windowsHide:true});
     assert.match(version.stdout,/^uvx \d/);
     assert.match((await runYtDlp(['--version'],{timeout:180000})).stdout,/^\d{4}\.\d{2}\.\d{2}/);

@@ -5,7 +5,7 @@ const ytDlpPackage = 'yt-dlp[default]@latest';
 
 export async function runYtDlp(args, { signal, timeout = 60_000 } = {}) {
   signal = timeout ? AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(timeout)]) : signal;
-  const runtime = await uvxCommand(signal);
+  const runtime = uvxCommand();
   try {
     return await execa(
       runtime.command,
